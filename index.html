@@ -1,0 +1,906 @@
+<!DOCTYPE html>
+<html lang="de">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Poker Turnier</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="script.js" defer></script>
+    <!-- Standard-Chipverteilung (wird bei Bedarf per File System Access API direkt aktualisiert) -->
+    <script id="default-chip-data" type="application/json">
+    [
+        { "value": 1, "inventory": 494, "perPlayer": 10 },
+        { "value": 5, "inventory": 295, "perPlayer": 10 },
+        { "value": 10, "inventory": 299, "perPlayer": 10 },
+        { "value": 25, "inventory": 119, "perPlayer": 10 },
+        { "value": 100, "inventory": 122, "perPlayer": 10 },
+        { "value": 500, "inventory": 50, "perPlayer": 5 },
+        { "value": 1000, "inventory": 98, "perPlayer": 5 }
+    ]
+    </script>
+    <link rel="icon" type="image/svg+xml"
+        href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23101914'/%3E%3Ctext x='32' y='56' font-size='72' text-anchor='middle' fill='%2386efac'%3E♠%3C/text%3E%3C/svg%3E">
+</head>
+
+<body>
+
+    <header>
+        <div class="header-controls">
+            <h1 id="tournament-title">Poker Turnier</h1>
+            <p id="settings-message" role="status"></p>
+
+            <nav class="header-buttons" aria-label="Turniernavigation">
+                <div class="view-switcher" role="group" aria-label="Turnieransichten">
+                    <button id="blind-overview-button" class="nav-button active" type="button" data-view="blinds"
+                        aria-controls="main-content" aria-current="page">
+                        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor"
+                            stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <circle cx="12" cy="14" r="8" />
+                            <path d="M12 14V9M9 2h6M12 2v4m5.7 2.3 1.8-1.8" />
+                        </svg>
+                        <span>Blindübersicht</span>
+                    </button>
+                    <button id="table-overview-button" class="nav-button" type="button" data-view="tables"
+                        aria-controls="table-page">
+                        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor"
+                            stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <rect x="4" y="7" width="16" height="10" rx="5" />
+                            <path d="M8 3h2m4 0h2M8 21h2m4 0h2M1 11v2m22-2v2" />
+                        </svg>
+                        <span>Tischübersicht</span>
+                    </button>
+                    <button id="settingsbutton" class="nav-button" type="button" data-view="settings"
+                        aria-controls="settings">
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="20" height="20"
+                            aria-hidden="true" fill="currentColor" stroke="none" stroke-width="2" stroke-linecap="round"
+                            stroke-linejoin="round">
+                            <path
+                                d="M19.43 12.98c.04-.32.07-.64.07-.98s-.03-.66-.07-.98l2.11-1.65c.19-.15.24-.42.12-.64l-2-3.46c-.12-.22-.39-.3-.61-.22l-2.49 1c-.52-.4-1.08-.73-1.69-.98l-.38-2.65C14.46 2.18 14.25 2 14 2h-4c-.25 0-.46.18-.49.42l-.38 2.65c-.61.25-1.17.59-1.69.98l-2.49-1c-.23-.09-.49 0-.61.22l-2 3.46c-.13.22-.07.49.12.64l2.11 1.65c-.04.32-.07.65-.07.98s.03.66.07.98l-2.11 1.65c-.19.15-.24.42-.12.64l2 3.46c.12.22.39.3.61.22l2.49-1c.52.4 1.08.73 1.69.98l.38 2.65c.03.24.24.42.49.42h4c.25 0 .46-.18.49-.42l.38-2.65c.61-.25 1.17-.59 1.69-.98l2.49 1c.23.09.49 0 .61-.22l2-3.46c.12-.22.07-.49-.12-.64l-2.11-1.65zM12 15.5c-1.93 0-3.5-1.57-3.5-3.5s1.57-3.5 3.5-3.5 3.5 1.57 3.5 3.5-1.57 3.5-3.5 3.5z">
+                            </path>
+                        </svg>
+                        <span>Einstellungen</span>
+                    </button>
+                </div>
+
+                <button id="winner-button" class="nav-button" type="button" aria-haspopup="dialog"
+                    aria-controls="winner-overlay" hidden>
+                    <span aria-hidden="true">♛</span><span>Siegerehrung</span>
+                </button>
+
+                <button id="tutorial-button" class="nav-button" type="button" aria-haspopup="dialog"
+                    aria-controls="tutorial-dialog">
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8"
+                        stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <circle cx="12" cy="5" r="2" />
+                        <path d="M5 9h14M12 9v6m-3 6 3-6 3 6" />
+                    </svg>
+                    <span>Bedienbarkeit</span>
+                </button>
+            </nav>
+
+        </div>
+    </header>
+    <main class="layout app-view" id="settings" hidden>
+        <div class="panel" id="TournamentSettings">
+            <h2>Turnier Einstellungen</h2>
+
+            <form id="tournament-settings-form">
+
+                <div class="tournament-name-logo">
+                    <div class="tournament-name-settings">
+                        <label for="tournament-name">Turniername</label>
+                        <input type="text" id="tournament-name">
+                    </div>
+
+                    <div class="logo-settings">
+                        <label for="saved-logos">Turnierlogo</label>
+
+                        <select id="saved-logos">
+                            <option value="default">Standardlogo (SIGMA)</option>
+                            <option value="none">Kein Logo</option>
+                            <option value="custom" hidden>Eigenes Logo</option>
+                            <option value="fromPC">Aus Datei laden …</option>
+                        </select>
+
+                        <input type="file" id="logo-file" accept="image/png,image/jpeg" hidden>
+                    </div>
+
+                    <img id="logo-preview" alt="Logo-Vorschau">
+                </div>
+                <!-- Teilnehmerliste -->
+                <div class="setting-field">
+                    <label for="participant-names">
+                        Teilnehmer (ein Name pro Zeile, Dealer mit *)
+                    </label>
+
+                    <textarea id="participant-names" rows="12" placeholder="Anna*&#10;Max&#10;Philipp*"></textarea>
+                </div>
+
+                <div class="structure-summary">
+                    <span id="participant-count">0 Teilnehmer</span>
+                </div>
+
+                <div class="settings-grid">
+                    <label class="setting-field">
+                        Anzahl der Tische
+                        <input id="table-count" type="number" min="1" value="1" required>
+                    </label>
+
+                    <label class="setting-field">
+                        Max. Spieler pro Tisch
+                        <input id="max-seats" type="number" min="2" max="10" value="8" required>
+                    </label>
+                </div>
+
+                <label class="tutorial-option" style="width: fit-content">
+                    <input id="balanced-tables" type="checkbox" checked>
+                    <span class="toggle-switch" aria-hidden="true"></span>
+                    <span>Tische gleichmäßig füllen</span>
+                </label>
+
+                <div id="table-distribution-description">
+                    Spieler werden möglichst gleichmäßig auf die Tische verteilt.
+                </div>
+
+                <button id="start-randomize" type="submit">
+                    Spieler zufällig verteilen
+                </button>
+
+                <p id="tournament-message" role="status"></p>
+
+            </form>
+        </div>
+        <div class="panel" id="BlindSettings">
+            <div class="panel-header-row">
+                <h2>Blind-Einstellungen</h2>
+                <button type="button" id="reset-all-blinds" class="danger-icon-btn"
+                    title="Alle Blind-Einstellungen zurücksetzen" aria-label="Alle Blind-Einstellungen zurücksetzen">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"
+                        stroke-linejoin="round" aria-hidden="true">
+                        <path
+                            d="M3 6h18M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2M5 6l1 14a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1l1-14M10 10v7m4-7v7" />
+                    </svg>
+                </button>
+            </div>
+
+            <form id="blind-settings-form">
+
+                <div class="settings-grid blind-structure-grid">
+                    <div class="setting-field">
+                        <label for="saved-structures">Blindstruktur laden</label>
+
+                        <select id="saved-structures">
+                            <option value="">Neue Blindstruktur</option>
+                            <option value="fromPC">Blindstruktur aus Datei laden</option>
+                        </select>
+
+                        <input type="file" id="structure-file" accept=".json,application/json" hidden>
+                    </div>
+
+                    <div class="setting-field">
+                        <label for="structure-name">Name der Blindstruktur</label>
+                        <input type="text" id="structure-name" placeholder="Name eingeben" required>
+                    </div>
+                </div>
+
+                <div class="settings-grid blind-defaults-grid">
+                    <div class="setting-field">
+                        <div class="setting-label-row">
+                            <label for="starting-stack">Startstack</label>
+                            <button type="button" id="toggle-chip-calculator" class="inline-link-button"
+                                aria-expanded="false" aria-controls="chip-calculator">
+                                (Chips berechnen)
+                            </button>
+                        </div>
+                        <input type="number" id="starting-stack" value="10000" min="1" required>
+                    </div>
+                    <div class="setting-field">
+                        <label for="blind-interval">Standardleveldauer (min)</label>
+                        <input type="number" id="blind-interval" value="15" min="1" required>
+                    </div>
+                    <div class="setting-field">
+                        <label for="break-interval">Standardpausendauer (min)</label>
+                        <input type="number" id="break-interval" value="10" min="1" required>
+                    </div>
+                </div>
+
+                <!-- Aufklappbarer Chip-Rechner (Variante 2) -->
+                <div id="chip-calculator" class="chip-calculator" hidden>
+                    <div class="chip-calculator-header">
+                        <span>Chipverteilung berechnen (<strong id="chip-calc-player-count">0</strong>
+                            Teilnehmer)</span>
+                        <div class="chip-calculator-header-actions">
+                            <button type="button" id="reset-chip-distribution" class="chip-secondary-btn"
+                                title="Auf Standardverteilung zurücksetzen">
+                                Standard
+                            </button>
+                            <button type="button" id="close-chip-calculator" class="chip-close-btn"
+                                aria-label="Chip-Rechner schließen">
+                                ✕
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="chip-table-wrapper">
+                        <table class="chip-table">
+                            <thead>
+                                <tr>
+                                    <th scope="col">Chipwert</th>
+                                    <th scope="col">Im Koffer</th>
+                                    <th scope="col">Übrig</th>
+                                    <th scope="col">Pro Spieler</th>
+                                    <th scope="col">Wert / Spieler</th>
+                                </tr>
+                            </thead>
+                            <tbody id="chip-distribution-rows"></tbody>
+                        </table>
+                    </div>
+
+                    <div class="chip-calculator-footer">
+                        <div class="chip-calculator-summary">
+                            <span>Gesamt: <strong id="chip-calc-total-chips">0</strong> Chips / Spieler</span>
+                            <span>Startstack: <strong id="chip-calc-total-value">0</strong></span>
+                        </div>
+                        <button type="button" id="apply-chip-stack">
+                            übernehmen ↑
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Dynamisch erzeugte Blindlevel -->
+                <div class="blind-level-editor">
+                    <div class="blind-level-columns" aria-hidden="true">
+                        <span>#</span><span>Small Blind</span><span>Big Blind</span>
+                        <span>Ante</span><span>Dauer (min)</span><span>Pause</span><span></span>
+                    </div>
+                    <div id="blind-levels"></div>
+                </div>
+
+                <button id="add-level" type="button">
+                    + Level hinzufügen
+                </button>
+
+                <div class="structure-summary">
+                    <span id="level-count"></span>
+                    <span id="total-duration"></span>
+                </div>
+
+                <button id="push-blinds-settings" type="submit">
+                    Blindstruktur anwenden
+                </button>
+
+                <div class="save-controls">
+                    <button id="save-settings" type="submit">
+                        Blindstruktur speichern
+                    </button>
+
+                    <button id="export-blinds" type="submit">
+                        Blindstruktur exportieren
+                    </button>
+                </div>
+            </form>
+        </div>
+
+        <!-- Template für einzelne Blindlevel -->
+        <template id="blind-level-template">
+            <div class="blind-level-entry">
+                <div class="blind-level">
+                    <span class="blind-level-title">1</span>
+                    <input type="number" name="smallBlind" aria-label="Small Blind" min="1" required>
+                    <input type="number" name="bigBlind" aria-label="Big Blind" min="1" required>
+                    <input type="number" name="ante" aria-label="Ante" min="0" required>
+                    <input type="number" name="duration" aria-label="Dauer (min)" min="1" required>
+
+                    <label class="blind-break-toggle">
+                        <input type="checkbox" name="breakAfter" role="switch" aria-label="Pause nach Level">
+                        <span class="blind-break-switch" aria-hidden="true"></span>
+                    </label>
+
+                    <button class="remove-level" type="button" title="Level entfernen" aria-label="Level entfernen">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"
+                            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path
+                                d="M3 6h18M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2M5 6l1 14a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1l1-14M10 10v7m4-7v7" />
+                        </svg>
+                    </button>
+                </div>
+
+                <div class="blind-break-row" hidden>
+                    <span>Pause</span>
+                    <button class="break-duration-trigger" type="button" aria-label="Pausendauer bearbeiten"></button>
+                    <div class="break-duration-popover" popover="auto">
+                        <div class="break-popover-header">
+                            <span>Pause bearbeiten</span>
+                            <button class="close-break-popover" type="button" popovertargetaction="hide"
+                                title="Schließen und Änderungen verwerfen"
+                                aria-label="Schließen und Änderungen Verwerfen">✕</button>
+                        </div>
+                        <label class="setting-field">Pausendauer (min)
+                            <input type="number" name="breakDuration" min="1" placeholder="10">
+                        </label>
+                        <button class="set-break-duration" type="button"
+                            aria-label="Benutzerdefinierte Dauer anwenden">Benutzerdefinierte Dauer anwenden</button>
+                    </div>
+                </div>
+            </div>
+        </template>
+
+        <!-- Template für Chip-Rechner Zeilen -->
+        <template id="chip-row-template">
+            <tr>
+                <td class="chip-value-cell">
+                    <span class="chip-badge">1</span>
+                </td>
+                <td>
+                    <input type="number" class="chip-inventory-input" min="0" value="0" aria-label="Anzahl im Koffer">
+                </td>
+                <td class="chip-remaining-cell">0</td>
+                <td>
+                    <div class="chip-stepper">
+                        <button type="button" class="chip-step-btn" data-step="-1"
+                            aria-label="Chip verringern">−</button>
+                        <span class="chip-per-player-value">0</span>
+                        <button type="button" class="chip-step-btn" data-step="1" aria-label="Chip erhöhen">+</button>
+                    </div>
+                </td>
+                <td class="chip-subtotal-cell">0</td>
+            </tr>
+        </template>
+    </main>
+
+    <main class="layout app-view" id="main-content">
+        <div class="left-side">
+            <div class="player-list-header">
+                <h2>Teilnehmer <span id="player-count">0 / 0</span></h2>
+
+                <button id="reseat-players" type="button" hidden>
+                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none"
+                        stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="m18 14 4 4-4 4" />
+                        <path d="m18 2 4 4-4 4" />
+                        <path d="M2 18h2.5a6 6 0 0 0 5-2.7l5-6.6A6 6 0 0 1 19.5 6H22" />
+                        <path d="M2 6h2.5a6 6 0 0 1 5 2.7" />
+                        <path d="M14.5 15.3a6 6 0 0 0 5 2.7H22" />
+                    </svg>
+
+                    <span>Kleinsten Tisch auflösen</span>
+                </button>
+            </div>
+
+            <div class="player-list-container">
+
+                <button id="add-participants-button" type="button">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 24 24" fill="none"
+                        stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+                        <circle cx="9" cy="7" r="4" />
+                        <path d="M19 8v6M16 11h6" />
+                    </svg>
+
+                    <span>Teilnehmer hinzufügen</span>
+                    <small>Teilnehmer erfassen und auf Tische verteilen</small>
+                </button>
+
+                <table class="player-table" hidden>
+                    <thead>
+                        <tr>
+                            <th scope="col">#</th>
+                            <th scope="col" data-sort="name">Name</th>
+                            <th scope="col" data-sort="table">Tisch</th>
+                            <th scope="col">Alive</th>
+                        </tr>
+                    </thead>
+
+                    <tbody id="player-ranking"></tbody>
+                    <tbody id="eliminated-players"></tbody>
+                </table>
+            </div>
+        </div>
+        <div id="layout-resizer" role="separator" aria-label="Panelbreite anpassen" aria-orientation="vertical"
+            aria-valuemin="20" aria-valuemax="80" aria-valuenow="25" tabindex="0"></div>
+        <div class="right-side" style="min-width: 0; text-align: center;">
+            <div class="level-navigation">
+                <div class="level" id="level">Level X</div>
+
+                <div class="level-stepper">
+                    <button id="previous-level" class="level-arrow" type="button" aria-label="Vorheriges Level"
+                        disabled>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="m15 18-6-6 6-6" />
+                        </svg>
+                    </button>
+
+                    <div id="level-track" aria-label="Blindlevels"></div>
+
+                    <button id="next-level" class="level-arrow" type="button" aria-label="Nächstes Level" disabled>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="m9 18 6-6-6-6" />
+                        </svg>
+                    </button>
+                </div>
+            </div>
+            <!-- 6. Clock -->
+            <section class="clock">
+                <div class="label">Verbleibende Zeit</div>
+                <div id="timer" class="clock-time">mm:ss</div>
+                <progress id="progress" value="900" max="900"></progress>
+                <div class="controls">
+                    <label class="toggle-button" for="toggle-auto-advance">
+                        <input id="toggle-auto-advance" type="checkbox" checked>
+                        <span class="toggle-switch" aria-hidden="true"></span>
+                        <span>Auto-Levelwechsel</span>
+                    </label>
+                    <button id="toggle-timer" type="button">Start</button>
+                    <button id="reset-timer" type="button">Uhr Zurücksetzen</button>
+                </div>
+            </section>
+
+            <!-- 4. Blindanzeige -->
+            <section class="blinds">
+                <div class="label" id="current-blinds">Aktuelle Blinds</div>
+                <div class="blind-values">
+                    <div><span class="label">Small Blind</span><strong id="small-blind">-</strong></div>
+                    <span class="slash">/</span>
+                    <div><span class="label">Big Blind</span><strong id="big-blind">-</strong></div>
+                </div>
+                <div class="ante" style="display: none;">Ante: <strong id="ante">0</strong></div>
+            </section>
+
+            <section class="stats">
+                <div class="stat">
+                    <span class="label">Startstack</span>
+                    <strong id="display-starting-stack">-</strong>
+                </div>
+                <div class="stat">
+                    <span class="label">Nächste Blinds</span>
+                    <strong id="next-blinds">- / -</strong>
+                </div>
+                <div class="stat">
+                    <span class="label">Ø Stack</span>
+                    <strong id="average-stack">-</strong>
+                </div>
+            </section>
+        </div>
+    </main>
+    <main class="layout app-view" id="table-page" hidden aria-labelledby="table-page-title">
+        <div class="table-page-header">
+            <h2 id="table-page-title">Tischübersicht <span id="table-page-summary"></span></h2>
+            <button id="reseat-players-overview" type="button" hidden>
+                <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24"
+                    fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="m18 14 4 4-4 4" />
+                    <path d="m18 2 4 4-4 4" />
+                    <path d="M2 18h2.5a6 6 0 0 0 5-2.7l5-6.6A6 6 0 0 1 19.5 6H22" />
+                    <path d="M2 6h2.5a6 6 0 0 1 5 2.7" />
+                    <path d="M14.5 15.3a6 6 0 0 0 5 2.7H22" />
+                </svg>
+
+                <span>Kleinsten Tisch auflösen</span>
+            </button>
+        </div>
+        <div id="table-overview-empty" class="table-overview-empty">
+            <button id="table-overview-add-participants" type="button">
+                <svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 24 24" fill="none"
+                    stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+                    <circle cx="9" cy="7" r="4" />
+                    <path d="M19 8v6M16 11h6" />
+                </svg>
+
+                <span>Teilnehmer hinzufügen</span>
+                <small>Teilnehmer erfassen und auf Tische verteilen</small>
+            </button>
+        </div>
+
+        <div id="table-overview" hidden></div>
+    </main>
+
+    <dialog id="remove-table-dialog" aria-labelledby="remove-table-title">
+        <form method="dialog">
+            <div class="remove-table-header">
+                <h2 id="remove-table-title">Tisch auflösen</h2>
+                <button type="submit" value="cancel" aria-label="Schließen">✕</button>
+            </div>
+
+            <p id="remove-table-message"></p>
+
+            <div class="remove-table-stats">
+                <div>
+                    <span>Aufzulösender Tisch</span>
+                    <strong id="remove-table-number"></strong>
+                </div>
+                <div>
+                    <span>Betroffene Spieler</span>
+                    <strong id="remove-table-player-count"></strong>
+                </div>
+                <div>
+                    <span>Verbleibende Tische</span>
+                    <strong id="remove-table-remaining-count"></strong>
+                </div>
+            </div>
+
+            <h3>Umzusetzende Spieler</h3>
+            <div id="remove-table-players"></div>
+
+            <h3>Verbleibende Tische</h3>
+            <div id="remove-table-remaining"></div>
+
+            <p id="remove-table-message-2"></p>
+
+            <div class="remove-table-controls">
+                <button type="submit" value="cancel" id="cancel-remove-table" autofocus>
+                    Abbrechen
+                </button>
+
+                <button type="submit" value="confirm" id="confirm-remove-table">
+                    Tisch auflösen
+                </button>
+            </div>
+        </form>
+    </dialog>
+    <dialog id="tutorial-dialog" aria-labelledby="tutorial-title">
+        <div class="tutorial-header">
+            <h2 id="tutorial-title">Bedienbarkeit & Hilfe</h2>
+            <button id="close-tutorial" type="button" aria-label="Dialog schließen">✕</button>
+        </div>
+
+        <div class="help-tab-bar" role="tablist" aria-label="Hilfebereiche">
+            <button class="help-tab-btn active" type="button" role="tab" aria-selected="true"
+                data-help-tab="help-quickstart">
+                Schnellstart
+            </button>
+            <button class="help-tab-btn" type="button" role="tab" aria-selected="false" data-help-tab="help-qa">
+                Fragen (Q&A)
+            </button>
+            <button class="help-tab-btn" type="button" role="tab" aria-selected="false" data-help-tab="help-shortcuts">
+                Tastenkürzel
+            </button>
+            <button class="help-tab-btn" type="button" role="tab" aria-selected="false" data-help-tab="help-a11y">
+                Darstellung
+            </button>
+        </div>
+
+        <!-- TAB 1: SCHNELLSTART -->
+        <div class="help-tab-panel active" id="help-quickstart" role="tabpanel">
+            <div class="help-step-list">
+                <div class="help-step-item">
+                    <span class="help-step-num">1</span>
+                    <div>
+                        <strong>Blindstruktur einrichten</strong>
+                        <span>
+                            Erstelle deine Blindlevel unter Einstellungen,
+                            passe den Startstack an und füge bei Bedarf Pausen hinzu:
+                            Toggle dafür den Pausenschalter.
+                            <br>
+                            Über „Chips berechnen“ kannst du die besten Startstacks ermitteln.
+                            <br>
+                            Für weitere Hinweise siehe <em>Fragen (Q&A)</em>.
+                        </span>
+                    </div>
+                </div>
+                <div class="help-step-item">
+                    <span class="help-step-num">2</span>
+                    <div>
+                        <strong>Teilnehmer & Tische auslosen</strong>
+                        <span>Trage alle Spieler ein (Dealer mit <code>*</code> markieren), wähle Tischanzahl und
+                            Verteilungsmodus und starte die automatisierte zufällige Verteilung auf die Tische.</span>
+                    </div>
+                </div>
+                <div class="help-step-item">
+                    <span class="help-step-num">3</span>
+                    <div>
+                        <strong>Anzeige optimieren</strong>
+                        <span>Nutze <kbd>F11</kbd> für den Vollbildmodus und <kbd>Strg</kbd> + <kbd>Scroll</kbd> zum
+                            zoomen.</span>
+                    </div>
+                </div>
+                <div class="help-step-item">
+                    <span class="help-step-num">4</span>
+                    <div>
+                        <strong>Turnier & Spieler verwalten</strong>
+                        <span>Starte die Clock mit automatischem oder manuellem Levelwechsel, markiere ausgeschiedene
+                            Spieler per Herz-Symbol und löse bei Bedarf kleine Tische auf.</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB 2: HÄUFIGE FRAGEN (Q&A) -->
+        <div class="help-tab-panel" id="help-qa" role="tabpanel">
+            <div class="help-qa-list">
+                <details open>
+                    <summary>Wie markiere ich Dealer und wie werden sie verteilt?</summary>
+                    <p>Hänge in der Teilnehmerliste ein Sternchen <strong>*</strong> direkt an den Namen an (z. B.
+                        <code>Anna*</code>). Diese Personen erhalten ein ★-Symbol und werden beim Auslosen automatisch
+                        so verteilt, dass jeder Tisch mindestens einen Dealer bekommt.
+                    </p>
+                </details>
+
+                <details>
+                    <summary>Wie berechne ich den Startstack aus meinem Chipkoffer?</summary>
+                    <p>Klicke in den Blind-Einstellungen neben <em>Startstack</em> auf <strong>„(Chips
+                            berechnen)“</strong>. Trage deinen Kofferbestand pro Chipwert ein und stelle die Anzahl pro
+                        Spieler ein. Mit <strong>übernehmen ↑</strong> wird der Stack eingetragen; beim Schließen kannst
+                        du geänderte Bestände dauerhaft in einer neuen HTML-Kopie speichern.</p>
+                </details>
+
+                <details>
+                    <summary>Wie füge ich Pausen zwischen den Blindleveln hinzu?</summary>
+                    <p>Aktiviere in der jeweiligen Level-Zeile den Schalter in der Spalte <strong>Pause</strong>. Über
+                        den Minuten-Button darunter (z. B. <code>10 Min. ▾</code>) lässt sich eine vom Standard
+                        abweichende Pausendauer festlegen.</p>
+                </details>
+
+                <details>
+                    <summary>Wie lasse ich Spieler ausscheiden oder reaktiviere sie?</summary>
+                    <p>Klicke in der Teilnehmerliste auf das <strong>Herz-Symbol</strong>. Ausgeschiedene Spieler
+                        rutschen nach unten und erhalten ihre Platzierung. Ein erneuter Klick auf das durchgestrichene
+                        Herz macht dies rückgängig.</p>
+                </details>
+
+                <details>
+                    <summary>Wie löse ich im laufenden Turnier einen Tisch auf?</summary>
+                    <p>Klicke in der Blind- oder Tischübersicht auf <strong>„Kleinsten Tisch auflösen“</strong>. Ein
+                        Dialog zeigt dir zunächst eine animierte Vorschau der neuen Sitzplatzverteilung, bevor du sie
+                        endgültig übernimmst.</p>
+                </details>
+
+                <details>
+                    <summary>Wie funktioniert die Siegerehrung am Ende?</summary>
+                    <p>Sobald nur noch ein aktiver Spieler übrig ist, stoppt die Clock und das Podium öffnet sich
+                        automatisch. Über <strong>♛ Siegerehrung</strong> in der Navigation kannst du es jederzeit
+                        erneut aufrufen.</p>
+                </details>
+            </div>
+        </div>
+
+        <!-- TAB 3: TASTENKÜRZEL & HOTKEYS -->
+        <div class="help-tab-panel" id="help-shortcuts" role="tabpanel">
+            <div class="help-shortcut-list">
+                <div class="help-shortcut-row">
+                    <span>Zwischen Blind-, Tischübersicht & Einstellungen wechseln</span>
+                    <div><kbd>←</kbd> <kbd>→</kbd> oder <kbd>A</kbd> <kbd>D</kbd></div>
+                </div>
+                <div class="help-shortcut-row">
+                    <span>Einstellungen verlassen (zurück zur letzten Ansicht)</span>
+                    <kbd>Esc</kbd>
+                </div>
+                <div class="help-shortcut-row">
+                    <span>Schriftgröße & UI-Zoom stufenlos anpassen</span>
+                    <div><kbd>Strg</kbd> + <kbd>Mausrad</kbd></div>
+                </div>
+                <div class="help-shortcut-row">
+                    <span>Vollbildmodus ein- / ausschalten</span>
+                    <kbd>F11</kbd>
+                </div>
+                <div class="help-shortcut-row">
+                    <span>Bestätigen (in Dialogen und Warnungen)</span>
+                    <kbd>Enter</kbd>
+                </div>
+                <div class="help-shortcut-row">
+                    <span>Tisch löschen (nur in der Tisch- und Blindansicht)</span>
+                    <kbd>entf</kbd>
+                </div>
+                <div class="help-shortcut-row">
+                    <span>Timer Pausieren (nur in Blindansicht)</span>
+                    <kbd>Leertaste</kbd>
+                </div>
+                <div class="help-shortcut-row">
+                    <span>Siegerehrung: Animation wiederholen</span>
+                    <kbd>Enter</kbd>
+                </div>
+                <div class="help-shortcut-row">
+                    <span>Siegerehrung: Konfetti pausieren / fortsetzen</span>
+                    <kbd>Leertaste</kbd>
+                </div>
+                <div class="help-shortcut-row">
+                    <span>Siegerehrung: Tastenlegende ein- / ausblenden</span>
+                    <kbd>Strg</kbd>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB 4: DARSTELLUNG & ACCESSIBILITY -->
+        <div class="help-tab-panel" id="help-a11y" role="tabpanel">
+            <div class="help-a11y-group">
+
+                <!-- Karte 1: Schriftgröße & Zoom -->
+                <div class="help-a11y-card">
+                    <div class="help-a11y-info">
+                        <strong class="help-a11y-title">Schriftgröße & Zoom</strong>
+                        <p class="help-a11y-hint">Skaliert Uhr, Blinds und Tabellen für bessere Lesbarkeit.</p>
+                    </div>
+                    <div class="help-zoom-buttons">
+                        <button type="button" id="help-zoom-out" aria-label="Verkleinern">A−</button>
+                        <button type="button" id="help-zoom-reset" aria-label="Standardgröße">130%</button>
+                        <button type="button" id="help-zoom-in" aria-label="Vergrößern">A+</button>
+                    </div>
+                </div>
+
+                <!-- Karte 2: Flexible Panelbreite -->
+                <label class="help-a11y-card help-a11y-toggle" for="Change-Layout">
+                    <div class="help-a11y-info">
+                        <strong class="help-a11y-title">Flexible Panelbreite aktivieren</strong>
+                        <p class="help-a11y-hint">Ermöglicht das Verschieben des Trennbalkens zwischen Teilnehmerliste
+                            und Blind-Uhr.</p>
+                    </div>
+                    <span class="help-switch-control">
+                        <input id="Change-Layout" type="checkbox" checked>
+                        <span class="toggle-switch" aria-hidden="true"></span>
+                    </span>
+                </label>
+
+                <!-- Karte 3: Hintergrund-Logomuster -->
+                <label class="help-a11y-card help-a11y-toggle" for="small-logos">
+                    <div class="help-a11y-info">
+                        <strong class="help-a11y-title">Hintergrund-Logomuster anzeigen</strong>
+                        <p class="help-a11y-hint">Deaktivieren, um den visuellen Kontrast und die Ruhe im Hintergrund zu
+                            erhöhen.</p>
+                    </div>
+                    <span class="help-switch-control">
+                        <input id="small-logos" type="checkbox" checked>
+                        <span class="toggle-switch" aria-hidden="true"></span>
+                    </span>
+                </label>
+
+                <!-- Karte 4: Sound-Einstellungen -->
+                <label class="help-a11y-card help-a11y-toggle" for="toggle-sound">
+                    <div class="help-a11y-info">
+                        <strong class="help-a11y-title">Turnier Sound aktivieren</strong>
+                        <p class="help-a11y-hint">Deaktivieren, um die Sounds bei Level und Pausenstart zu deaktivieren.
+                        </p>
+                    </div>
+                    <span class="help-switch-control">
+                        <input id="toggle-sound" type="checkbox" checked>
+                        <span class="toggle-switch" aria-hidden="true"></span>
+                    </span>
+                </label>
+
+                <!-- Karte 5: Button ausblenden -->
+                <label class="help-a11y-card help-a11y-toggle" for="hide-tutorial-button">
+                    <div class="help-a11y-info">
+                        <strong class="help-a11y-title">Button „Bedienbarkeit“ für 24 Stunden ausblenden</strong>
+                        <p class="help-a11y-hint">Schafft mehr Platz in der oberen Navigationsleiste während eines
+                            laufenden Turniers.</p>
+                    </div>
+                    <span class="help-switch-control">
+                        <input id="hide-tutorial-button" type="checkbox">
+                        <span class="toggle-switch" aria-hidden="true"></span>
+                    </span>
+                </label>
+
+            </div>
+        </div>
+    </dialog>
+
+    <div id="shuffle-overlay" hidden>
+        <div class="shuffle-cards" aria-hidden="true">
+            <div class="shuffle-card" style="--i: 0">♠</div>
+            <div class="shuffle-card" style="--i: 1">♥</div>
+            <div class="shuffle-card" style="--i: 2">♣</div>
+            <div class="shuffle-card" style="--i: 3">♦</div>
+        </div>
+
+        <h2>Sitzplätze werden ausgelost …</h2>
+    </div>
+    <dialog id="custom-dialog" aria-labelledby="custom-dialog-title" aria-describedby="custom-dialog-message">
+
+        <form method="dialog">
+            <div class="custom-dialog-header">
+                <h2 id="custom-dialog-title"></h2>
+
+                <button type="submit" value="cancel" aria-label="Schließen">
+                    ✕
+                </button>
+            </div>
+
+            <p id="custom-dialog-message"></p>
+
+            <div class="custom-dialog-controls">
+                <button id="custom-dialog-cancel" type="submit" value="cancel">
+                    Abbrechen
+                </button>
+
+                <button id="custom-dialog-confirm" type="submit" value="confirm">
+                    Bestätigen
+                </button>
+            </div>
+        </form>
+
+    </dialog>
+    <!-- Fullscreen-Siegerehrung -->
+    <dialog id="winner-overlay" aria-labelledby="winner-heading">
+        <div class="winner-watermark" aria-hidden="true"></div>
+        <div id="winner-confetti" aria-hidden="true"></div>
+        <div class="winner-content">
+            <div class="winner-stats">
+                <div class="winner-stats-left">
+                    <div><strong id="winner-player-count">–</strong><span>Teilnehmer</span></div>
+                    <div><strong id="winner-duration">–</strong><span>Aktive Spielzeit</span></div>
+                    <div><strong id="winner-level">–</strong><span>Finales Level</span></div>
+                </div>
+                <div class="winner-heading">
+                    <p id="winner-tournament-name"></p>
+                    <h2 id="winner-heading" tabindex="-1" autofocus>Die Gewinner</h2>
+                </div>
+                <div class="winner-stats-right">
+                    <div><strong id="winner-blinds">– / –</strong><span>Finale Blinds</span></div>
+                    <div><strong id="winner-starting-stack">–</strong><span>Startstack</span></div>
+                    <div><strong id="winner-total-chips">–</strong><span>Startchips gesamt</span></div>
+                </div>
+            </div>
+
+            <div class="winner-podium" id="winner-podium">
+                <article class="winner-award winner-silver" data-place="2">
+                    <div class="winner-card">
+                        <span class="winner-corner" aria-hidden="true">K<small>♠</small></span>
+                        <span class="winner-suit" aria-hidden="true">♠</span>
+                        <span class="winner-label"></span>
+                        <strong class="winner-name"></strong>
+                        <span class="winner-corner winner-corner-bottom" aria-hidden="true">K<small>♠</small></span>
+                    </div>
+                    <div class="winner-rank">2. Platz</div>
+                </article>
+                <article class="winner-award winner-gold" data-place="1">
+                    <div class="winner-crown" aria-hidden="true">
+                        <svg viewBox="0 0 40 28" fill="currentColor">
+                            <path d="M2 5l10 8L20 1l8 12 10-8-5 20H7Z" />
+                        </svg>
+                    </div>
+                    <div class="winner-card">
+                        <span class="winner-corner" aria-hidden="true">A<small>♣</small></span>
+                        <span class="winner-suit" aria-hidden="true">♣</span>
+                        <span class="winner-label"></span>
+                        <strong class="winner-name"></strong>
+                        <span class="winner-corner winner-corner-bottom" aria-hidden="true">A<small>♣</small></span>
+                    </div>
+                    <div class="winner-rank">1. Platz</div>
+                </article>
+                <article class="winner-award winner-bronze" data-place="3">
+                    <div class="winner-card">
+                        <span class="winner-corner" aria-hidden="true">Q<small>♥</small></span>
+                        <span class="winner-suit" aria-hidden="true">♥</span>
+                        <span class="winner-label"></span>
+                        <strong class="winner-name"></strong>
+                        <span class="winner-corner winner-corner-bottom" aria-hidden="true">Q<small>♥</small></span>
+                    </div>
+                    <div class="winner-rank">3. Platz</div>
+                </article>
+                <article class="winner-award winner-wood" data-place="4">
+                    <div class="winner-card">
+                        <span class="winner-corner" aria-hidden="true">J<small>♦</small></span>
+                        <span class="winner-suit" aria-hidden="true">♦</span>
+                        <span class="winner-label"></span>
+                        <strong class="winner-name"></strong>
+                        <span class="winner-corner winner-corner-bottom" aria-hidden="true">J<small>♦</small></span>
+                    </div>
+                    <div class="winner-rank">4. Platz</div>
+                </article>
+            </div>
+
+            <div class="winner-actions" aria-label="Tastatursteuerung">
+                <div class="winner-key">
+                    <kbd>Esc</kbd>
+                    <button id="winner-close" type="button">Schließen</button>
+                </div>
+                <div class="winner-key">
+                    <kbd>Enter</kbd>
+                    <button id="winner-replay" type="button">Animation wiederholen</button>
+                </div>
+                <div class="winner-key">
+                    <kbd>Leertaste</kbd>
+                    <button id="winner-toggle-confetti" type="button" aria-pressed="false">Konfetti stoppen</button>
+                </div>
+                <div class="winner-key">
+                    <kbd>Strg</kbd>
+                    <span>Legende ausblenden</span>
+                </div>
+            </div>
+        </div>
+    </dialog>
+</body>
+
+</html>
