@@ -2,7 +2,7 @@
 
 Eine lokale, browserbasierte Anwendung zur Verwaltung und Durchführung von Pokerturnieren.
 
-Zu finden unter [[gitv](https://r3dphil.github.io/PokerTournamentApp/)](https://r3dphil.github.io/PokerTournamentApp/)
+Zu finden unter [https://r3dphil.github.io/PokerTournamentApp/](https://r3dphil.github.io/PokerTournamentApp/)
 
 ## Projektstruktur
 
